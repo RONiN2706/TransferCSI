@@ -30,7 +30,7 @@ export default function Home() {
       const signup = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "up";
       const email = String(f.get("email")), password = String(f.get("password"));
       const { error } = signup ? await authClient.signUp.email({ email, password, name: email }) : await authClient.signIn.email({ email, password });
-      setMsg(error?.message ?? "");
+      setMsg(error ? error.message || `Sign-in failed (${error.status}). Check the terminal.` : "");
     }}>
       <h1>Dropcode</h1>
       <p><input name="email" type="email" placeholder="Email" required /> <input name="password" type="password" placeholder="Password" minLength={8} required /></p>
