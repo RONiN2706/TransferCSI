@@ -7,7 +7,7 @@ import { createHash, randomInt } from "node:crypto";
 import * as schema from "@/db/schema";
 
 export const db = drizzle(process.env.DATABASE_URL!, { schema });
-export const auth = betterAuth({ database: drizzleAdapter(db, { provider: "pg", schema }), emailAndPassword: { enabled: true } });
+export const auth = betterAuth({session: { cookieCache: { enabled: true, maxAge: 300 } }, database: drizzleAdapter(db, { provider: "pg", schema }), emailAndPassword: { enabled: true } });
 export const r2 = new S3Client({
   region: "auto",
   endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
