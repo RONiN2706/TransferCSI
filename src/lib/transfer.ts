@@ -54,9 +54,11 @@ export async function upload(file: File, progress: (p: number) => void) {
 
 export async function download(code: string, progress: (p: number) => void) {
   let info = await api("/api/download", "POST", { code });
-  // Chrome and Edge stream to disk; other browsers build the file in memory
   const picker = (window as any).showSaveFilePicker;
-  const out = picker ? await (await picker({ suggestedName: info.name })).createWritable() : null;
+  // Retain file type in save dialogue
+  const ext = info.name.match(/\.[A-Za-z0-9+]{1,15}$/)?.[0];
+  const types = ext ? [{ accept: { [info.mimeType || "application/octet-stream"]: [ext] } }] : undefined;
+  const out = picker ? await (await picker({ suggestedName: info.name, types })).createWritable() : null;
   const chunks: ArrayBuffer[] = [];
   let finished = 0;
   try {
