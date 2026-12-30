@@ -10,13 +10,14 @@ export default function Home() {
   const [msg, setMsg] = useState("");
   const [progress, setProgress] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [action, setAction] = useState(""); // NEW
   const [code, setCode] = useState("");
   const [files, setFiles] = useState<any[]>([]);
   const refresh = () => api("/api/files").then(setFiles).catch((e) => setMsg(e.message));
   useEffect(() => { if (session) refresh(); }, [session?.user.id]);
 
   async function run(fn: () => Promise<unknown>) {
-    setBusy(true); setMsg(""); setProgress(0);
+    setBusy(true); setMsg(""); setProgress(0); setAction(""); // CHANGED
     try { await fn(); } catch (e) { setMsg((e as Error).message); }
     setBusy(false);
   }
@@ -47,12 +48,17 @@ export default function Home() {
       <input type="file" disabled={busy} onChange={(e) => {
         const file = e.target.files?.[0];
         e.target.value = "";
-        if (file) run(async () => { const id = await upload(file, setProgress); await share(id); await refresh(); });
+        if (file) run(async () => { setAction("Uploading…"); const id = await upload(file, setProgress); await share(id); await refresh(); }); // CHANGED
       }} />
       <h2>Receive</h2>
       <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Sharing code" />{" "}
-      <button disabled={busy || !code} onClick={() => run(async () => { await download(code, setProgress); setMsg("File verified and saved"); })}>Download</button>
-      {busy && <p><progress value={progress} /> {Math.round(progress * 100)}%</p>}
+      <button disabled={busy || !code} onClick={() => run(async () => { setAction("Downloading…"); await download(code, setProgress); setMsg("File verified and saved"); })}>Download</button>
+
+      {/* CHANGED: status messages */}
+      {busy && action && (progress === 0
+        ? <p>Please wait while we prepare your file…</p>
+        : <p>{action} <progress value={progress} /> {Math.round(progress * 100)}%</p>)}
+
       <p role="status">{msg}</p>
       <h2>Your files</h2>
       {!files.length && <p>Files you upload appear here.</p>}
@@ -60,7 +66,12 @@ export default function Home() {
         <p key={f.id}>
           {f.name} ({(f.size / 1048576).toFixed(1)} MB, {f.status}, {f.downloads} downloads){" "}
           {f.status === "ready" && <button onClick={() => run(() => share(f.id))}>New code</button>}{" "}
-          {f.expires && <button onClick={() => run(async () => { await api(`/api/files/${f.id}/code`, "DELETE"); await refresh(); })}>Revoke code</button>}
+          {f.expires && <button onClick={() => run(async () => { await api(`/api/files/${f.id}/code`, "DELETE"); await refresh(); })}>Revoke code</button>}{" "}
+          {/* NEW: delete button */}
+          <button disabled={busy} onClick={() => {
+            if (confirm(`Delete ${f.name}? This can't be undone.`))
+              run(async () => { await api(`/api/files/${f.id}`, "DELETE"); await refresh(); });
+          }}>Delete</button>
         </p>
       ))}
     </main>
