@@ -18,7 +18,7 @@ export const Bucket = process.env.R2_BUCKET!;
 
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 
-type Ctx = { params: Promise<{ id: string }> };
+type Ctx = { params: Promise<any> };
 export const route = (fn: (req: Request, userId: string, id: string) => Promise<unknown>) =>
   async (req: Request, ctx: Ctx) => {
     try {
