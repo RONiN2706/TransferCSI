@@ -14,6 +14,7 @@ export const files = pgTable("files", {
   id: text("id").primaryKey(),
   ownerId: userId(),
   name: text("name").notNull(),
+  mimeType: text("mime_type").notNull().default("application/octet-stream"),
   size: bigint("size", { mode: "number" }).notNull(),
   partSize: integer("part_size").notNull(),
   fingerprint: text("fingerprint"), // set only while uploading

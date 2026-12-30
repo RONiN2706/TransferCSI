@@ -32,7 +32,8 @@ const put = (url: string, body: ArrayBuffer, onBytes: (n: number) => void) =>
   });
 
 export async function upload(file: File, progress: (p: number) => void) {
-  const { id, partSize } = await api("/api/uploads", "POST", { name: file.name, size: file.size, fingerprint: `${file.name}:${file.size}:${file.lastModified}` });
+  const mimeType = file.type || "application/octet-stream";
+  const { id, partSize } = await api("/api/uploads", "POST", { name: file.name, mimeType, size: file.size, fingerprint: `${file.name}:${file.size}:${file.lastModified}:${mimeType}` });
   const { done, ready } = await api(`/api/uploads/${id}/parts`);
   const total = Math.ceil(file.size / partSize);
   const sent: number[] = new Array(total).fill(0);
@@ -76,7 +77,9 @@ export async function download(code: string, progress: (p: number) => void) {
   } catch (e) { await out?.abort(); throw e; }
   if (out) return out.close();
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(chunks));
+  const blobUrl = URL.createObjectURL(new Blob(chunks, { type: info.mimeType || "application/octet-stream" }));
+  a.href = blobUrl;
   a.download = info.name;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }

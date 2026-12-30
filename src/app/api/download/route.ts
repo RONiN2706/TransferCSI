@@ -20,6 +20,19 @@ export const POST = (req: Request) => route(async (r, userId) => {
   });
 
   const hashes = await db.select().from(parts).where(eq(parts.fileId, f.id)).orderBy(asc(parts.partNumber));
-  const url = await getSignedUrl(r2, new GetObjectCommand({ Bucket, Key: f.id }), { expiresIn: 300 });
-  return { name: f.name, size: f.size, partSize: f.partSize, hashes: hashes.map((h) => h.sha256), url };
+  const extension = f.name.toLowerCase().split(".").pop();
+  const extensionTypes: Record<string, string> = {
+    mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", mkv: "video/x-matroska",
+    mp3: "audio/mpeg", wav: "audio/wav", jpg: "image/jpeg", jpeg: "image/jpeg",
+    png: "image/png", gif: "image/gif", webp: "image/webp", pdf: "application/pdf",
+    json: "application/json", csv: "text/csv", txt: "text/plain", zip: "application/zip",
+  };
+  const mimeType = f.mimeType === "application/octet-stream" ? (extensionTypes[extension || ""] || f.mimeType) : f.mimeType;
+  const url = await getSignedUrl(r2, new GetObjectCommand({
+    Bucket,
+    Key: f.id,
+    ResponseContentType: mimeType,
+    ResponseContentDisposition: `attachment; filename="${f.name.replace(/[\r\n"]/g, "_")}"`
+  }), { expiresIn: 300 });
+  return { name: f.name, mimeType, size: f.size, partSize: f.partSize, hashes: hashes.map((h) => h.sha256), url };
 })(req, { params: Promise.resolve({ id: "" }) });
