@@ -33,7 +33,7 @@ export default function Home() {
       const { error } = signup ? await authClient.signUp.email({ email, password, name: email }) : await authClient.signIn.email({ email, password });
       setMsg(error ? error.message || `Sign-in failed (${error.status}). Check the terminal.` : "");
     }}>
-      <h1>Dropcode</h1>
+      <h1>TransferCSI</h1>
       <p><input name="email" type="email" placeholder="Email" required /> <input name="password" type="password" placeholder="Password" minLength={8} required /></p>
       <button value="in">Sign in</button> <button value="up">Create account</button>
       <p role="alert">{msg}</p>
@@ -42,7 +42,7 @@ export default function Home() {
 
   return (
     <main>
-      <h1>Dropcode</h1>
+      <h1>TransferCSI</h1>
       <button onClick={() => authClient.signOut()}>Sign out</button>
       <h2>Send</h2>
       <input type="file" disabled={busy} onChange={(e) => {

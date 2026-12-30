@@ -1,4 +1,4 @@
-# Dropcode
+# TransferCSI
 
 ## Setup
 1. `npm install`, then `cp .env.example .env` and fill it in.
