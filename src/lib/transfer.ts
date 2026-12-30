@@ -57,6 +57,7 @@ export async function download(code: string, progress: (p: number) => void) {
   const picker = (window as any).showSaveFilePicker;
   const out = picker ? await (await picker({ suggestedName: info.name })).createWritable() : null;
   const chunks: ArrayBuffer[] = [];
+  let finished = 0;
   try {
     await pool(info.hashes.length, async (i) => {
       const start = i * info.partSize;
@@ -70,7 +71,7 @@ export async function download(code: string, progress: (p: number) => void) {
       });
       if (out) await out.write({ type: "write", position: start, data: buf });
       else chunks[i] = buf;
-      progress((i + 1) / info.hashes.length);
+      progress(++finished / info.hashes.length);
     });
   } catch (e) { await out?.abort(); throw e; }
   if (out) return out.close();
