@@ -24,7 +24,7 @@ export const route = (fn: (req: Request, userId: string, id: string) => Promise<
     try {
       const s = await auth.api.getSession({ headers: req.headers });
       if (!s) throw new HttpError(401, "Sign in first");
-      return Response.json(await fn(req, s.user.id, (await ctx.params).id));
+      return Response.json(await fn(req, s.user.id, (await ctx.params)?.id));
     } catch (e) {
       if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });
       console.error(e);
