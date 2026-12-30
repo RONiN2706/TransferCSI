@@ -1,17 +1,15 @@
+import { AbortMultipartUploadCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
 import { files } from "@/db/schema";
-import { db, route, ownFile, newCode, hashCode, HttpError } from "@/lib/server";
-
-export const POST = route(async (_req, userId, id) => {
-  const f = await ownFile(id, userId);
-  if (f.status !== "ready") throw new HttpError(409, "Finish the upload first");
-  const code = newCode();
-  await db.update(files).set({ codeHash: hashCode(code), codeExpiresAt: new Date(Date.now() + 86_400_000) }).where(eq(files.id, id));
-  return { code };
-});
+import { db, r2, Bucket, route, ownFile } from "@/lib/server";
 
 export const DELETE = route(async (_req, userId, id) => {
-  await ownFile(id, userId);
-  await db.update(files).set({ codeHash: null, codeExpiresAt: null }).where(eq(files.id, id));
+  const f = await ownFile(id, userId);
+  if (f.status === "uploading") {
+    await r2.send(new AbortMultipartUploadCommand({ Bucket, Key: id, UploadId: f.uploadId }))
+      .catch((e) => { if (e.name !== "NoSuchUpload") throw e; });
+  }
+  await r2.send(new DeleteObjectCommand({ Bucket, Key: id }));
+  await db.delete(files).where(eq(files.id, id));
   return { ok: true };
 });

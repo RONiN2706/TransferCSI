@@ -21,22 +21,31 @@ async function pool(count: number, job: (i: number) => Promise<void>) {
   await Promise.all(Array.from({ length: 3 }, async () => { while (next < count) await job(next++); }));
 }
 
+const put = (url: string, body: ArrayBuffer, onBytes: (n: number) => void) =>
+  new Promise<void>((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", url);
+    x.upload.onprogress = (e) => onBytes(e.loaded);
+    x.onload = () => (x.status < 300 ? resolve() : reject(new Error("Chunk upload failed")));
+    x.onerror = () => reject(new Error("Network error during upload"));
+    x.send(body);
+  });
+
 export async function upload(file: File, progress: (p: number) => void) {
   const { id, partSize } = await api("/api/uploads", "POST", { name: file.name, size: file.size, fingerprint: `${file.name}:${file.size}:${file.lastModified}` });
   const { done, ready } = await api(`/api/uploads/${id}/parts`);
   const total = Math.ceil(file.size / partSize);
-  let finished = 0;
+  const sent: number[] = new Array(total).fill(0);
+  const report = () => progress(sent.reduce((a, b) => a + b, 0) / file.size);
   if (!ready) await pool(total, async (i) => {
     const buf = await file.slice(i * partSize, (i + 1) * partSize).arrayBuffer();
     const hash = await sha256(buf);
     await retry(async () => {
-      // Also verifies that a resumed chunk matches the original
       const { url } = await api(`/api/uploads/${id}/parts`, "POST", { partNumber: i + 1, sha256: hash });
-      if (done.includes(i + 1)) return;
-      const res = await fetch(url, { method: "PUT", body: buf });
-      if (!res.ok) throw new Error("Chunk upload failed");
+      if (!done.includes(i + 1)) await put(url, buf, (n) => { sent[i] = n; report(); });
     });
-    progress(++finished / total);
+    sent[i] = buf.byteLength;
+    report();
   });
   await api(`/api/uploads/${id}/complete`, "POST");
   return id as string;
