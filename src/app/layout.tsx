@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-// @ts-expect-error Next.js provides CSS side-effect import handling.
+// @ts-ignore: NextJS keeps treating this file as a server component, apparently this comment solves that. 
 import "./globals.css";
 export const metadata: Metadata = { title: "TransferCSI", description: "Transfer files securely with TransferCSI" };
 
