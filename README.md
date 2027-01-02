@@ -59,8 +59,8 @@ this is the env setup I used for the project:
 ### 4. Run
 
 ```bash
-npm run db:push   # create the tables
-npm run dev       # http://localhost:3000
+npm run db:push  
+npm run dev      
 ```
 
 ## How it works
